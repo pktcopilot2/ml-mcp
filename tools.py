@@ -30,6 +30,41 @@ def get_dataset_summary(dataset: str) -> dict[str, Any]:
     return datasets.dataset_summary(dataset)
 
 
+def ingest_dataset(
+    name: str, records: list[dict[str, Any]], overwrite: bool = True
+) -> dict[str, Any]:
+    """Simpan data yang DITARIK DARI MCP SERVER LAIN sebagai satu dataset
+    bernama, siap dipakai train_model — ini pintu masuk supaya sumber data
+    ML tidak harus berupa file CSV lokal.
+
+    Alur pemakaian tipikal dalam satu percakapan chatbot-ai:
+      1. Panggil tool MCP lain (mis. idms__get_predictive_parameter_trend,
+         irim__list_issues, pkt-grk__get_emission_detail) untuk menarik data.
+      2. Ambil baris data (biasanya field 'rows'/'trend'/list hasil tool itu)
+         lalu panggil ingest_dataset(name, records=<baris-baris itu>).
+      3. Lanjutkan seperti dataset biasa: get_dataset_summary(name) untuk
+         cek kolom, lalu train_model(dataset=name, ...) dan
+         predict_with_model(model_key).
+
+    records: list of dict baris data (bentuk sama seperti hasil list_dict
+    tool MCP lain), mis. [{"timestamp": "2026-01-01", "value": 12.3}, ...].
+    name: nama bebas untuk dataset ini (huruf/angka/-/_ saja, maks 64
+    karakter) — dipakai lagi sebagai argumen `dataset` pada tool lain.
+    overwrite: kalau False dan nama sudah dipakai, akan gagal (aman dari
+    menimpa dataset lain secara tidak sengaja)."""
+    return datasets.ingest_dataset(name, records, overwrite)
+
+
+def delete_dataset(name: str) -> dict[str, Any]:
+    """Hapus dataset (mis. hasil ingest_dataset yang sudah tidak dipakai
+    lagi). CATATAN: model yang sudah dilatih atas dataset ini jadi tidak
+    bisa dipakai predict_with_model dengan data terkini (task forecast/
+    anomaly, atau regression/classification tanpa input_data) — prediksi
+    dengan input_data lengkap tetap jalan karena tidak perlu membaca ulang
+    dataset sumbernya."""
+    return datasets.delete_dataset(name)
+
+
 def list_ml_catalog() -> dict[str, Any]:
     """Tampilkan katalog task ML (forecast/regression/classification/anomaly)
     dan algoritma yang tersedia untuk train_model. Panggil ini kalau ragu

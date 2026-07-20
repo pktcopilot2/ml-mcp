@@ -8,3 +8,6 @@ ml_registry.sqlite3
 models/*
 !models/.gitkeep
 !models/.gitignore
+
+datasets/*
+!datasets/.gitkeep

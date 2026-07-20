@@ -18,20 +18,28 @@ mcp = FastMCP(
     "ml",
     instructions=(
         "Tools untuk melatih dan memakai model machine learning plug-and-play "
-        "atas dataset CSV lokal. Mulai dari list_datasets() untuk melihat "
-        "dataset apa saja yang tersedia, lalu get_dataset_summary(dataset) "
+        "atas dataset. Dataset bisa berupa file CSV lokal (lihat "
+        "list_datasets()) ATAU data yang ditarik dari MCP server lain di "
+        "tengah percakapan lalu dikirim ke sini lewat "
+        "ingest_dataset(name, records) — dua-duanya jadi dataset bernama "
+        "yang dipakai sama persis oleh tool lain. Mulai dari list_datasets() "
+        "untuk melihat dataset yang sudah ada, atau ingest_dataset() kalau "
+        "datanya baru ditarik dari MCP lain, lalu get_dataset_summary(dataset) "
         "untuk melihat kolom-kolomnya. Panggil list_ml_catalog() untuk "
         "melihat task (forecast/regression/classification/anomaly) dan "
         "algoritma yang bisa dipakai, lalu train_model(...) untuk melatih "
         "dan predict_with_model(model_key) untuk memprediksi. "
-        "list_trained_models() menampilkan model yang sudah dilatih. Untuk "
-        "analisis/ML dinamis yang tidak tercakup tool di atas, pakai "
-        "execute_python(code, dataset)."
+        "list_trained_models() menampilkan model yang sudah dilatih, "
+        "delete_dataset/delete_model untuk membersihkan yang tidak dipakai "
+        "lagi. Untuk analisis/ML dinamis yang tidak tercakup tool di atas, "
+        "pakai execute_python(code, dataset)."
     ),
 )
 
 mcp.tool()(tools.list_datasets)
 mcp.tool()(tools.get_dataset_summary)
+mcp.tool()(tools.ingest_dataset)
+mcp.tool()(tools.delete_dataset)
 mcp.tool()(tools.list_ml_catalog)
 mcp.tool()(tools.train_model)
 mcp.tool()(tools.predict_with_model)

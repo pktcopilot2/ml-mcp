@@ -77,6 +77,8 @@ MCP_EXPOSED_TOOLS: dict[str, Any] = {
     for fn in (
         tools.list_datasets,
         tools.get_dataset_summary,
+        tools.ingest_dataset,
+        tools.delete_dataset,
         tools.list_ml_catalog,
         tools.train_model,
         tools.predict_with_model,

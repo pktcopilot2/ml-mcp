@@ -28,6 +28,39 @@ menjadi nilai parameter `dataset` di semua tool. Kolom bernama
 `timestamp`/`date`/`datetime`/`time` (case-insensitive) otomatis di-parse
 sebagai waktu dan dipakai untuk mengurutkan baris.
 
+## Sumber data dari MCP lain (bukan hanya CSV lokal)
+
+Selain dataset yang ditaruh manual, dataset ML juga bisa berasal dari MCP
+server LAIN yang datanya ditarik AI di tengah percakapan — ini yang
+membuat `chatbot-ai` bisa menjawab pertanyaan seperti "latih model prediksi
+dari data vibrasi pompa X" tanpa data itu pernah ada sebagai file CSV.
+
+Alur yang dijalankan AI (semua lewat tool-calling, satu percakapan):
+
+1. Panggil tool MCP lain untuk menarik data, mis.
+   `idms__get_predictive_parameter_trend(...)`,
+   `pkt-grk__get_emission_detail(...)`, atau `irim__list_issues(...)` —
+   semuanya mengembalikan baris data berbentuk list of dict (`rows`/`trend`/
+   list hasil tool itu).
+2. Lempar baris data itu ke `ml__ingest_dataset(name, records)` — `name`
+   bebas (mis. `"vibrasi_pompa_101"`), `records` persis baris yang didapat
+   dari langkah 1. Tool ini menyimpannya sebagai dataset bernama, dan
+   mengembalikan kolom-kolom yang berhasil terbaca (termasuk mana yang
+   numerik) supaya AI tahu nilai apa yang valid untuk `target_column`/
+   `feature_columns`.
+3. Lanjut seperti dataset biasa: `ml__get_dataset_summary(name)` (opsional,
+   untuk cek kolom), `ml__train_model(dataset=name, task=..., ...)`, lalu
+   `ml__predict_with_model(model_key)`.
+4. Kalau dataset itu memang cuma dipakai sekali untuk pertanyaan ini,
+   `ml__delete_dataset(name)` membersihkannya (model yang sudah dilatih atas
+   dataset itu tetap bisa dipakai `predict_with_model` selama `input_data`
+   diisi lengkap — lihat catatan di tabel tools).
+
+`ingest_dataset` dibatasi ketat karena isi `name`/`records` datang dari LLM,
+bukan dari file yang sudah dikurasi manusia: nama dataset hanya boleh
+huruf/angka/`-`/`_` (mencegah path traversal), dan `records` maksimum
+50.000 baris per panggilan.
+
 ## Menjalankan
 
 Stdio (dipakai Claude Code lewat `.mcp.json`, atau manual untuk debug):
@@ -75,8 +108,10 @@ Port `8765`/`8766`/`8767`/`8768` sudah dipakai `grk-mcp`/`irim-mcp`/
 
 | Tool | Transport | Kegunaan |
 |---|---|---|
-| `list_datasets()` | stdio + HTTP | Daftar dataset (`.csv`) yang tersedia, jumlah baris/kolom, kolom numerik. |
+| `list_datasets()` | stdio + HTTP | Daftar dataset yang tersedia (CSV lokal maupun hasil `ingest_dataset`), jumlah baris/kolom, kolom numerik. |
 | `get_dataset_summary(dataset)` | stdio + HTTP | Statistik kolom (describe, nilai hilang, contoh baris) — dipakai sebelum `train_model`. |
+| `ingest_dataset(name, records, overwrite)` | stdio + HTTP | Simpan data yang ditarik dari MCP server LAIN (list of dict) sebagai dataset bernama — lihat bagian "Sumber data dari MCP lain". |
+| `delete_dataset(name)` | stdio + HTTP | Hapus dataset (mis. hasil `ingest_dataset` yang sudah tidak dipakai). |
 | `list_ml_catalog()` | stdio + HTTP | Daftar task (`forecast`/`regression`/`classification`/`anomaly`) & algoritma yang tersedia. |
 | `train_model(dataset, task, target_column, feature_columns, algorithm, horizon, threshold)` | stdio + HTTP | Latih model, simpan ke registry + disk, kembalikan metrik evaluasi dan `model_key`. |
 | `predict_with_model(model_key, input_data)` | stdio + HTTP | Prediksi pakai model tersimpan — `input_data` opsional, default pakai baris/window terbaru dataset asal model. |

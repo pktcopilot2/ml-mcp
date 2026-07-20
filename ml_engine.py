@@ -260,7 +260,12 @@ def predict_with_model(model_key: str, input_data: dict[str, float] | None = Non
     (plug-and-play: tinggal ambil data terkini)."""
     bundle = _load_bundle(model_key)
     task = bundle["task"]
-    df = datasets.load_dataset(bundle["dataset"])
+    # Dataset dimuat lazily: forecast/anomaly selalu butuh data terkini, tapi
+    # regression/classification dengan input_data lengkap tidak perlu dataset
+    # sumbernya masih ada (penting untuk dataset hasil ingest_dataset yang
+    # sifatnya sementara/per-percakapan dan mungkin sudah dihapus).
+    needs_df = task in ("anomaly", "forecast") or input_data is None
+    df = datasets.load_dataset(bundle["dataset"]) if needs_df else None
 
     if task == "anomaly":
         cols = bundle["feature_columns"]

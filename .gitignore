@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+ml_registry.sqlite3
+
+# Trained models are build artifacts, not source — only .gitkeep is tracked.
+models/*
+!models/.gitkeep
+!models/.gitignore
